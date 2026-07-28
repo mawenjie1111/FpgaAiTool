@@ -1,0 +1,46 @@
+{
+  "draftId": "17e6663209634a97b493f8f73cb83ec4",
+  "draft": {
+    "meta": {
+      "schemaVersion": "v1",
+      "status": "draft",
+      "documentTitle": "",
+      "author": ""
+    },
+    "basic": {
+      "moduleName": "",
+      "title": "",
+      "summary": "",
+      "description": ""
+    },
+    "platform": {
+      "device": "",
+      "targetFrequencyMHz": 100
+    },
+    "interfaces": {
+      "clocking": {
+        "primaryClock": {
+          "name": "",
+          "frequencyMHz": 100
+        }
+      },
+      "reset": {
+        "name": ""
+      },
+      "ports": []
+    },
+    "behavior": {
+      "overview": ""
+    },
+    "verification": {
+      "testbenchRequired": true,
+      "scenarios": []
+    },
+    "generation": {
+      "generateTestbench": true,
+      "outputDocumentFormat": "markdown"
+    }
+  },
+  "createdAt": "2026-07-23T03:54:55.117258+00:00",
+  "updatedAt": "2026-07-23T03:54:55.117258+00:00"
+}

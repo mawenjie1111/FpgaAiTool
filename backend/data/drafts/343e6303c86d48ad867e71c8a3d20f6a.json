@@ -1,0 +1,114 @@
+{
+  "draftId": "343e6303c86d48ad867e71c8a3d20f6a",
+  "draft": {
+    "meta": {
+      "schemaVersion": "v1",
+      "status": "draft",
+      "documentTitle": "dat_RSreform",
+      "author": "马文杰"
+    },
+    "basic": {
+      "moduleName": "dat_RSreform",
+      "title": "",
+      "summary": "一个针对不固定长度数据流进行缓存、重排和批量输出的 VHDL 模块。\n将不固定长度的数据重排为固定长度的数据帧。\n",
+      "description": "输入数据长度：不固定，随门控信号控制，拉高有效。\n重排的数据为239+16 长度为一帧，239为有效数据，16为填充数据，默认为0\n使用ram，fifo ip核进行数据的缓存重排与输出。每当FIFIO含有3帧数据时，进行数据输出。\n",
+      "targetHdl": "VHDL",
+      "version": "0.1"
+    },
+    "platform": {
+      "device": "XC7A35T",
+      "targetFrequencyMHz": 100,
+      "vendor": "Xilinx"
+    },
+    "interfaces": {
+      "clocking": {
+        "primaryClock": {
+          "name": "clk",
+          "frequencyMHz": 100,
+          "logicConstraint": ""
+        },
+        "referenceClock": {
+          "name": "",
+          "description": "无参考时钟"
+        }
+      },
+      "reset": {
+        "name": "rst",
+        "activeLevel": "high",
+        "style": "sync_reset_async_release"
+      },
+      "signals": [
+        {
+          "name": "datain",
+          "direction": "input",
+          "widthExpression": "15:0",
+          "description": "输入数据",
+          "isGated": false,
+          "gatedDescription": ""
+        },
+        {
+          "name": "synin",
+          "direction": "input",
+          "widthExpression": "1",
+          "description": "门控信号",
+          "isGated": true,
+          "gatedActiveLevel": "high",
+          "gatedDescription": "控制datain的数据是否有效"
+        },
+        {
+          "name": "dataout",
+          "direction": "output",
+          "widthExpression": "15:0",
+          "description": "输出数据，255长度为一帧，每次输出3帧",
+          "isGated": false,
+          "gatedDescription": ""
+        },
+        {
+          "name": "synout",
+          "direction": "output",
+          "widthExpression": "1",
+          "description": "表示dataout的数据是否有效，当输出dataout有效数据时，则拉高synout",
+          "isGated": true,
+          "gatedActiveLevel": "high",
+          "gatedDescription": "表示dataout的数据是否有效，当输出dataout有效数据时，则拉高synout"
+        }
+      ]
+    },
+    "parameters": {
+      "items": []
+    },
+    "behavior": {
+      "overview": "## 1. 模块概述\n\n`dat_RSreform` 是一个针对不固定长度数据流进行缓存、重排和批量输出的 VHDL 模块。  \n从代码实现来看，它并不是简单的数据透传模块，而是先将输入数据按帧写入双口 RAM，再按照另一种组织方式从 RAM 中读出，最后通过 FIFO 按批次输出。\n\n结合代码中的关键常数：\n\n- `255`：输出侧读出长度\n- `765 = 3 x 255`：FIFO 每批输出的数据量\n\n可以推断，该模块很可能用于与 Reed-Solomon 相关的数据重组或码字整形场景，尤其接近 `RS(255,239)` 这类结构。\n\n## 2. 接口说明\n\n实体定义位于 `dat_RSreform.vhd` 中，接口如下：\n\n- `clk`：系统时钟\n- `rst`：高电平复位\n- `synin`：输入同步信号，指示输入帧起始或输入有效区间\n- `datin[15:0]`：16 位输入数据\n- `synout`：输出同步/有效信号\n- `datout[15:0]`：16 位输出数据\n\n其中，输出端的 `synout` 实际上直接跟随 FIFO 的 `valid` 信号，用于表示 `datout` 当前有效。\n\n## 3. 总体功能\n\n模块整体可以概括为以下数据处理链路：\n\n`输入数据 -> 写入8页环形RAM -> 按255字格式读出 -> 写入FIFO -> 以765字为一批输出`\n\n换句话说，这个模块的核心目标是：\n\n1. 接收连续输入的数据帧；\n2. 将输入帧分散写入双口 RAM 的不同页中；\n3. 根据读控制逻辑重新组织读出顺序；\n4. 将重组后的数据暂存到 FIFO；\n5. 当 FIFO 中累计足够数据后，再按固定批量输出。"
+    },
+    "performance": {},
+    "verification": {
+      "testbenchRequired": false,
+      "scenarios": [
+        {
+          "title": "",
+          "stimulus": "",
+          "expectedResult": ""
+        }
+      ]
+    },
+    "ipUsage": {
+      "enabled": true,
+      "items": [
+        {
+          "name": "fifo_generator",
+          "purpose": "FIFO ip核 输出数据，765为一组"
+        },
+        {
+          "name": "Block Memory Generator",
+          "purpose": "缓存输入数据，将数据重排位239+16的长度为一帧239是有效数据，16位填充默认0"
+        }
+      ]
+    },
+    "generation": {
+      "generateTestbench": false,
+      "outputDocumentFormat": "markdown"
+    }
+  },
+  "createdAt": "2026-07-28T10:26:06.848171+00:00",
+  "updatedAt": "2026-07-28T10:27:57.948429+00:00"
+}

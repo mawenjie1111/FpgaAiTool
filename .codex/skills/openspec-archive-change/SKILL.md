@@ -1,117 +1,117 @@
 ---
 name: openspec-archive-change
-description: 在实验性工作流中归档已完成的变更。当用户想在实现完成后定稿并归档变更时使用。
+description: Archive a completed change in the experimental workflow. Use when the user wants to finalize and archive a change after implementation is complete.
 license: MIT
-compatibility: 需要 openspec-cn CLI。
+compatibility: Requires openspec CLI.
 metadata:
   author: openspec
   version: "1.0"
-  generatedBy: "1.5.0"
+  generatedBy: "1.4.1"
 ---
 
-在实验性工作流中归档已完成的变更。
+Archive a completed change in the experimental workflow.
 
-**Store 选择：** 如果用户指定了某个 Store（Store 是在本机注册的独立 OpenSpec 仓库），或者工作位于某个 Store 中，请运行 `openspec-cn store list --json` 来查找已注册的 Store ID，然后在读写规范和变更的命令上传递 `--store <id>` 参数（`new change`、`status`、`instructions`、`list`、`show`、`validate`、`archive`、`doctor`、`context`）。其他命令不需要此参数。命令输出的提示信息中已包含该参数；请在后续操作中保留它。如果没有指定 Store，命令将对最近的本地 `openspec/` 根目录生效。
+**Input**: Optionally specify a change name. If omitted, check if it can be inferred from conversation context. If vague or ambiguous you MUST prompt for available changes.
 
-**输入**：可选地指定变更名。若省略，检查能否从对话上下文推断。若模糊或歧义，必须提示用户从可用变更中选择。
+**Steps**
 
-**步骤**
+1. **If no change name provided, prompt for selection**
 
-1. **若未提供变更名，提示选择**
+   Run `openspec list --json` to get available changes. Use the **AskUserQuestion tool** to let the user select.
 
-   运行 `openspec-cn list --json` 获取可用变更。使用 **AskUserQuestion tool** 让用户选择。
+   Show only active changes (not already archived).
+   Include the schema used for each change if available.
 
-   仅展示活跃变更（非已归档）。
-   若可用，展示每个变更使用的 schema。
+   **IMPORTANT**: Do NOT guess or auto-select a change. Always let the user choose.
 
-   **重要提示**：切勿猜测或自动选择变更。始终由用户选择。
+2. **Check artifact completion status**
 
-2. **检查产出物完成状态**
+   Run `openspec status --change "<name>" --json` to check artifact completion.
 
-   运行 `openspec-cn status --change "<name>" --json` 检查产出物完成情况。
+   Parse the JSON to understand:
+   - `schemaName`: The workflow being used
+   - `planningHome`, `changeRoot`, `artifactPaths`, and `actionContext`: path and scope context
+   - `artifacts`: List of artifacts with their status (`done` or other)
 
-   解析 JSON 以了解：
-   - `schemaName`：使用的工作流
-   - `planningHome`、`changeRoot`、`artifactPaths` 和 `actionContext`：路径与范围上下文
-   - `artifacts`：产出物列表及其状态（`done` 或其他）
+   If status reports `actionContext.mode: "workspace-planning"`, explain that workspace archive is not supported in this slice and STOP. Do not move workspace changes into repo-local archives or edit linked repos.
 
-   **若有产出物未 `done`：**
-   - 展示警告列出未完成产出物
-   - 使用 **AskUserQuestion tool** 确认用户是否继续
-   - 用户确认则继续
+   **If any artifacts are not `done`:**
+   - Display warning listing incomplete artifacts
+   - Use **AskUserQuestion tool** to confirm user wants to proceed
+   - Proceed if user confirms
 
-3. **检查任务完成状态**
+3. **Check task completion status**
 
-   读取任务文件（通常 `tasks.md`）检查未完成任务。
+   Read the tasks file (typically `tasks.md`) to check for incomplete tasks.
 
-   统计 `- [ ]`（未完成）与 `- [x]`（已完成）任务。
+   Count tasks marked with `- [ ]` (incomplete) vs `- [x]` (complete).
 
-   **若发现未完成任务：**
-   - 展示警告显示未完成任务数
-   - 使用 **AskUserQuestion tool** 确认用户是否继续
-   - 用户确认则继续
+   **If incomplete tasks found:**
+   - Display warning showing count of incomplete tasks
+   - Use **AskUserQuestion tool** to confirm user wants to proceed
+   - Proceed if user confirms
 
-   **若无任务文件：** 无任务相关警告地继续。
+   **If no tasks file exists:** Proceed without task-related warning.
 
-4. **评估 delta spec 同步状态**
+4. **Assess delta spec sync state**
 
-   使用状态 JSON 中的 `artifactPaths.specs.existingOutputPaths` 检查 delta specs。若无，无同步提示地继续。
+   Use `artifactPaths.specs.existingOutputPaths` from status JSON to check for delta specs. If none exist, proceed without sync prompt.
 
-   **若存在 delta specs：**
-   - 将每个 delta spec 与 `openspec/specs/<capability>/spec.md` 的主 spec 比较
-   - 确定将应用哪些更改（新增、修改、删除、重命名）
-   - 提示前展示合并汇总
+   **If delta specs exist:**
+   - Compare each delta spec with its corresponding main spec at `openspec/specs/<capability>/spec.md`
+   - Determine what changes would be applied (adds, modifications, removals, renames)
+   - Show a combined summary before prompting
 
-   **提示选项：**
-   - 若需更改："立即同步（推荐）"、"不同步归档"
-   - 若已同步："立即归档"、"仍同步"、"取消"
+   **Prompt options:**
+   - If changes needed: "Sync now (recommended)", "Archive without syncing"
+   - If already synced: "Archive now", "Sync anyway", "Cancel"
 
-   若用户选择同步，使用 Task tool（subagent_type: "general-purpose", prompt: "Use Skill tool to invoke openspec-sync-specs for change '<name>'. Delta spec analysis: <include the analyzed delta spec summary>"）。无论选什么都继续归档。
+   If user chooses sync, use Task tool (subagent_type: "general-purpose", prompt: "Use Skill tool to invoke openspec-sync-specs for change '<name>'. Delta spec analysis: <include the analyzed delta spec summary>"). Proceed to archive regardless of choice.
 
-5. **执行归档**
+5. **Perform the archive**
 
-   若 `planningHome.changesDir` 下不存在 `archive` 目录则创建：
+   Create an `archive` directory under `planningHome.changesDir` if it doesn't exist:
    ```bash
    mkdir -p "<planningHome.changesDir>/archive"
    ```
 
-   使用当前日期生成目标名：`YYYY-MM-DD-<change-name>`
+   Generate target name using current date: `YYYY-MM-DD-<change-name>`
 
-   **检查目标是否已存在：**
-   - 是：报错失败，建议重命名现有归档或使用不同日期
-   - 否：移动 `changeRoot` 到归档目录
+   **Check if target already exists:**
+   - If yes: Fail with error, suggest renaming existing archive or using different date
+   - If no: Move `changeRoot` to the archive directory
 
    ```bash
    mv "<changeRoot>" "<planningHome.changesDir>/archive/YYYY-MM-DD-<name>"
    ```
 
-6. **展示汇总**
+6. **Display summary**
 
-   展示归档完成汇总，包括：
-   - 变更名
-   - 使用的 schema
-   - 归档位置
-   - specs 是否已同步（如适用）
-   - 关于任何警告的说明（未完成产出物/任务）
+   Show archive completion summary including:
+   - Change name
+   - Schema that was used
+   - Archive location
+   - Whether specs were synced (if applicable)
+   - Note about any warnings (incomplete artifacts/tasks)
 
-**成功时输出**
+**Output On Success**
 
 ```
-## 归档完成
+## Archive Complete
 
-**变更：** <change-name>
-**Schema：** <schema-name>
-**归档到：** 从 `planningHome.changesDir`/YYYY-MM-DD-<name>/ 派生的归档路径
-**Specs：** ✓ 已同步到主 specs（或 "无 delta specs" 或 "跳过同步"）
+**Change:** <change-name>
+**Schema:** <schema-name>
+**Archived to:** the archive path derived from `planningHome.changesDir`/YYYY-MM-DD-<name>/
+**Specs:** ✓ Synced to main specs (or "No delta specs" or "Sync skipped")
 
-所有产出物完成。所有任务完成。
+All artifacts complete. All tasks complete.
 ```
 
-**护栏**
-- 若未提供变更选择，始终提示
-- 使用产出物图（openspec-cn status --json）检查完成情况
-- 不要因警告阻止归档 - 仅告知并确认
-- 移动到归档时保留 .openspec.yaml（随目录一起移动）
-- 展示清晰的发生了什么汇总
-- 若请求同步，使用 openspec-sync-specs 方式（代理驱动）
-- 若存在 delta specs，始终运行同步评估并在提示前展示合并汇总
+**Guardrails**
+- Always prompt for change selection if not provided
+- Use artifact graph (openspec status --json) for completion checking
+- Don't block archive on warnings - just inform and confirm
+- Preserve .openspec.yaml when moving to archive (it moves with the directory)
+- Show clear summary of what happened
+- If sync is requested, use openspec-sync-specs approach (agent-driven)
+- If delta specs exist, always run the sync assessment and show the combined summary before prompting

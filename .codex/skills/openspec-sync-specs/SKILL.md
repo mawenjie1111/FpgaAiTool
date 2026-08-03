@@ -1,147 +1,147 @@
 ---
 name: openspec-sync-specs
-description: 将变更中的增量规范同步到主规范。当用户希望将增量规范的变更更新到主规范中（而不归档变更）时使用。
+description: Sync delta specs from a change to main specs. Use when the user wants to update main specs with changes from a delta spec, without archiving the change.
 license: MIT
-compatibility: 需要 openspec-cn CLI。
+compatibility: Requires openspec CLI.
 metadata:
   author: openspec
   version: "1.0"
-  generatedBy: "1.5.0"
+  generatedBy: "1.4.1"
 ---
 
-将变更中的增量规范同步到主规范。
+Sync delta specs from a change to main specs.
 
-这是一个**代理驱动**的操作——你将读取增量规范并直接编辑主规范来应用变更。这允许智能合并（例如，添加一个场景而不复制整个需求）。
+This is an **agent-driven** operation - you will read delta specs and directly edit main specs to apply the changes. This allows intelligent merging (e.g., adding a scenario without copying the entire requirement).
 
-**Store 选择：** 如果用户指定了某个 Store（Store 是在本机注册的独立 OpenSpec 仓库），或者工作位于某个 Store 中，请运行 `openspec-cn store list --json` 来查找已注册的 Store ID，然后在读写规范和变更的命令上传递 `--store <id>` 参数（`new change`、`status`、`instructions`、`list`、`show`、`validate`、`archive`、`doctor`、`context`）。其他命令不需要此参数。命令输出的提示信息中已包含该参数；请在后续操作中保留它。如果没有指定 Store，命令将对最近的本地 `openspec/` 根目录生效。
+**Input**: Optionally specify a change name. If omitted, check if it can be inferred from conversation context. If vague or ambiguous you MUST prompt for available changes.
 
-**输入**：可选指定变更名称。如果省略，检查是否可以从对话上下文推断。如果模糊或不明确，你必须提示用户选择可用变更。
+**Steps**
 
-**步骤**
+1. **If no change name provided, prompt for selection**
 
-1. **如果未提供变更名称，提示用户选择**
+   Run `openspec list --json` to get available changes. Use the **AskUserQuestion tool** to let the user select.
 
-   运行 `openspec-cn list --json` 获取可用变更。使用 **AskUserQuestion tool** 让用户选择。
+   Show changes that have delta specs (under `specs/` directory).
 
-   显示具有增量规范的变更（位于 `specs/` 目录下）。
+   **IMPORTANT**: Do NOT guess or auto-select a change. Always let the user choose.
 
-   **重要**：不要猜测或自动选择变更。始终让用户选择。
+2. **Resolve change context**
 
-2. **解析变更上下文**
-
-   运行：
+   Run:
    ```bash
-   openspec-cn status --change "<name>" --json
+   openspec status --change "<name>" --json
    ```
 
-3. **查找增量规范**
+   If status reports `actionContext.mode: "workspace-planning"`, explain that workspace spec sync is not supported in this slice and STOP. Do not fall back to repo-local paths or edit linked repos.
 
-   使用状态 JSON 中的 `artifactPaths.specs.existingOutputPaths` 作为增量规范文件列表。
+3. **Find delta specs**
 
-   每个增量规范文件包含以下章节：
-   - `## ADDED Requirements` - 要添加的新需求
-   - `## MODIFIED Requirements` - 对现有需求的修改
-   - `## REMOVED Requirements` - 要删除的需求
-   - `## RENAMED Requirements` - 要重命名的需求（FROM:/TO: 格式）
+   Use `artifactPaths.specs.existingOutputPaths` from the status JSON as the list of delta spec files.
 
-   如果未找到增量规范，通知用户并停止。
+   Each delta spec file contains sections like:
+   - `## ADDED Requirements` - New requirements to add
+   - `## MODIFIED Requirements` - Changes to existing requirements
+   - `## REMOVED Requirements` - Requirements to remove
+   - `## RENAMED Requirements` - Requirements to rename (FROM:/TO: format)
 
-4. **对每个增量规范，将变更应用到主规范**
+   If no delta specs found, inform user and stop.
 
-   对 CLI 返回的每个仓库本地能力增量规范路径：
+4. **For each delta spec, apply changes to main specs**
 
-   a. **读取增量规范**以理解预期的变更
+   For each repo-local capability delta spec path returned by the CLI:
 
-   b. **读取主规范**位于 `openspec/specs/<capability>/spec.md`（可能尚不存在）
+   a. **Read the delta spec** to understand the intended changes
 
-   c. **智能应用变更**：
+   b. **Read the main spec** at `openspec/specs/<capability>/spec.md` (may not exist yet)
 
-      **ADDED Requirements：**
-      - 如果需求在主规范中不存在 → 添加它
-      - 如果需求已存在 → 更新以匹配（视为隐式 MODIFIED）
+   c. **Apply changes intelligently**:
 
-      **MODIFIED Requirements：**
-      - 在主规范中找到该需求
-      - 应用变更——可以包括：
-        - 添加新场景（无需复制已有场景）
-        - 修改现有场景
-        - 更改需求描述
-      - 保留增量规范中未提及的场景/内容
+      **ADDED Requirements:**
+      - If requirement doesn't exist in main spec → add it
+      - If requirement already exists → update it to match (treat as implicit MODIFIED)
 
-      **REMOVED Requirements：**
-      - 从主规范中删除整个需求块
+      **MODIFIED Requirements:**
+      - Find the requirement in main spec
+      - Apply the changes - this can be:
+        - Adding new scenarios (don't need to copy existing ones)
+        - Modifying existing scenarios
+        - Changing the requirement description
+      - Preserve scenarios/content not mentioned in the delta
 
-      **RENAMED Requirements：**
-      - 找到 FROM 需求，重命名为 TO
+      **REMOVED Requirements:**
+      - Remove the entire requirement block from main spec
 
-   d. **如果能力尚不存在，创建新的主规范**：
-      - 创建 `openspec/specs/<capability>/spec.md`
-      - 添加 Purpose 章节（可以简短，标记为 TBD）
-      - 添加 Requirements 章节，包含 ADDED 需求
+      **RENAMED Requirements:**
+      - Find the FROM requirement, rename to TO
 
-5. **显示摘要**
+   d. **Create new main spec** if capability doesn't exist yet:
+      - Create `openspec/specs/<capability>/spec.md`
+      - Add Purpose section (can be brief, mark as TBD)
+      - Add Requirements section with the ADDED requirements
 
-   应用所有变更后，总结：
-   - 哪些能力已更新
-   - 做了哪些变更（需求新增/修改/删除/重命名）
+5. **Show summary**
 
-**增量规范格式参考**
+   After applying all changes, summarize:
+   - Which capabilities were updated
+   - What changes were made (requirements added/modified/removed/renamed)
+
+**Delta Spec Format Reference**
 
 ```markdown
 ## ADDED Requirements
 
-### Requirement: 新功能
-系统应当执行某些新操作。
+### Requirement: New Feature
+The system SHALL do something new.
 
-#### Scenario: 基本场景
-- **WHEN** 用户执行 X
-- **THEN** 系统执行 Y
+#### Scenario: Basic case
+- **WHEN** user does X
+- **THEN** system does Y
 
 ## MODIFIED Requirements
 
-### Requirement: 现有功能
-#### Scenario: 要添加的新场景
-- **WHEN** 用户执行 A
-- **THEN** 系统执行 B
+### Requirement: Existing Feature
+#### Scenario: New scenario to add
+- **WHEN** user does A
+- **THEN** system does B
 
 ## REMOVED Requirements
 
-### Requirement: 已废弃的功能
+### Requirement: Deprecated Feature
 
 ## RENAMED Requirements
 
-- FROM: `### Requirement: 旧名称`
-- TO: `### Requirement: 新名称`
+- FROM: `### Requirement: Old Name`
+- TO: `### Requirement: New Name`
 ```
 
-**关键原则：智能合并**
+**Key Principle: Intelligent Merging**
 
-与程序化合并不同，你可以应用**部分更新**：
-- 要添加场景，只需在 MODIFIED 下包含该场景——无需复制已有场景
-- 增量规范代表*意图*，而非整体替换
-- 使用你的判断力合理合并变更
+Unlike programmatic merging, you can apply **partial updates**:
+- To add a scenario, just include that scenario under MODIFIED - don't copy existing scenarios
+- The delta represents *intent*, not a wholesale replacement
+- Use your judgment to merge changes sensibly
 
-**成功输出**
+**Output On Success**
 
 ```
-## 规范已同步：<change-name>
+## Specs Synced: <change-name>
 
-已更新主规范：
+Updated main specs:
 
-**<capability-1>**：
-- 新增需求："新功能"
-- 修��需求："现有功能"（新增 1 个场景）
+**<capability-1>**:
+- Added requirement: "New Feature"
+- Modified requirement: "Existing Feature" (added 1 scenario)
 
-**<capability-2>**：
-- 创建新规范文件
-- 新增需求："另一个功能"
+**<capability-2>**:
+- Created new spec file
+- Added requirement: "Another Feature"
 
-主规范现已更新。变更仍保持活跃——实现完成后归档即可。
+Main specs are now updated. The change remains active - archive when implementation is complete.
 ```
 
-**护栏**
-- 在做出变更前，先读取增量规范和主规范
-- 保留增量规范中未提及的现有内容
-- 如果某些内容不清楚，请求澄清
-- 在过程中展示你正在做的变更
-- 该操作应是幂等的——运行两次应得到相同结果
+**Guardrails**
+- Read both delta and main specs before making changes
+- Preserve existing content not mentioned in delta
+- If something is unclear, ask for clarification
+- Show what you're changing as you go
+- The operation should be idempotent - running twice should give same result

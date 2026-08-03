@@ -28,3 +28,25 @@ The system SHALL use Markdown as the initial output format for rendered requirem
 - **WHEN** a render request succeeds
 - **THEN** the response identifies Markdown as the rendered output format
 
+### Requirement: Rendered requirement documents reflect the optimized field schema
+The system SHALL render requirement specifications using the revised signal-oriented schema and newly introduced structured fields.
+
+#### Scenario: Render output uses revised signal-oriented interface terminology
+- **WHEN** a saved draft using the optimized schema is rendered
+- **THEN** the rendered document describes interface items using signal-oriented terminology and includes revised clock/reset details where provided
+
+#### Scenario: Render output includes IP-usage information
+- **WHEN** a saved draft indicates that IP cores are used
+- **THEN** the rendered document includes the declared IP-usage information and stated purpose
+
+#### Scenario: Render output does not depend on legacy module title
+- **WHEN** a saved draft does not provide the older module-title field
+- **THEN** the rendered document still renders successfully using the revised module identity structure
+
+#### Scenario: Render output derives gated semantics from signal items
+- **WHEN** a saved draft contains gated-signal metadata on one or more signal items
+- **THEN** the rendered document reflects that gated information as part of the signal-oriented interface description rather than as a separate standalone gated-signal block
+
+#### Scenario: Render output remains compatible with older standalone gated-signal drafts
+- **WHEN** a saved draft still uses the older `interfaces.gatedSignal` layout during the transition
+- **THEN** the rendered document still renders successfully without losing the intent of the gated-signal data

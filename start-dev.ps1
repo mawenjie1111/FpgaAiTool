@@ -67,8 +67,9 @@ Set-Location $repoRoot
 
 $pythonExe = Resolve-PythonExecutable
 $npmExe = Resolve-NpmExecutable
-$backendStdoutLogPath = Join-Path $env:TEMP 'fpga_2-backend-dev.stdout.log'
-$backendStderrLogPath = Join-Path $env:TEMP 'fpga_2-backend-dev.stderr.log'
+$logRunId = "{0}-{1}" -f (Get-Date -Format 'yyyyMMdd-HHmmss-fff'), $PID
+$backendStdoutLogPath = Join-Path $env:TEMP "fpga_2-backend-dev.$logRunId.stdout.log"
+$backendStderrLogPath = Join-Path $env:TEMP "fpga_2-backend-dev.$logRunId.stderr.log"
 $backendHealthUrl = "http://127.0.0.1:$BackendPort/api/health"
 $backendArgs = @(
   '-m', 'uvicorn',
@@ -77,12 +78,6 @@ $backendArgs = @(
   '--host', '127.0.0.1',
   '--port', "$BackendPort"
 )
-
-foreach ($logPath in @($backendStdoutLogPath, $backendStderrLogPath)) {
-  if (Test-Path $logPath) {
-    Remove-Item -LiteralPath $logPath -Force
-  }
-}
 
 $backendProcess = Start-Process `
   -FilePath $pythonExe `

@@ -102,3 +102,36 @@ The system SHALL provide a user-visible preview of the rendered requirement docu
 - **WHEN** the backend render request fails
 - **THEN** the workbench surfaces a clear render failure state rather than silently leaving the preview ambiguous
 
+### Requirement: Workbench reflects the optimized module and interface field set
+The system SHALL expose the revised authoring field set described in `opt.md` through the requirement workbench, including the signal-centric gated model.
+
+#### Scenario: Module title is removed from the main authoring flow
+- **WHEN** a user edits the revised workbench
+- **THEN** the workbench uses module name as the primary module identity field and does not require a separate module-title input in the main flow
+
+#### Scenario: Interface section includes revised clock and control fields
+- **WHEN** a user edits interface-related content
+- **THEN** the workbench provides fields for reference clock, primary-clock logic constraint, revised reset-style options, and gated-signal control information
+
+#### Scenario: Signal-oriented terminology is used in the interface editing flow
+- **WHEN** a user edits repeated interface definitions
+- **THEN** the workbench uses signal-oriented labels and descriptions instead of port-oriented wording
+
+#### Scenario: Standalone gated-signal group is removed
+- **WHEN** a user edits interface-related content in the revised workbench
+- **THEN** the workbench no longer provides a separate interface-level gated-signal editor
+
+#### Scenario: Gated fields are edited inside signal items
+- **WHEN** a user edits a signal definition and marks that signal as gated
+- **THEN** the workbench provides conditional fields within that signal item for gated active level and gated-purpose description
+
+### Requirement: Workbench supports conditional IP-usage authoring
+The system SHALL provide a dedicated top-level IP-usage authoring area in the workbench.
+
+#### Scenario: IP usage can be enabled and described
+- **WHEN** a user indicates that the module uses IP cores
+- **THEN** the workbench provides fields to identify the referenced IP core and describe its purpose
+
+#### Scenario: IP details stay hidden when IP usage is not enabled
+- **WHEN** a user indicates that the module does not use IP cores
+- **THEN** the workbench does not force IP-detail fields to remain visible or required

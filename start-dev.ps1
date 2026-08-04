@@ -6,20 +6,49 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+function Test-PythonExecutable {
+  param(
+    [string]$Path
+  )
+
+  if (-not $Path -or -not (Test-Path -LiteralPath $Path)) {
+    return $false
+  }
+
+  try {
+    & $Path -c 'import sys; print(sys.executable)' *> $null
+    return $LASTEXITCODE -eq 0
+  }
+  catch {
+    return $false
+  }
+}
+
 function Resolve-PythonExecutable {
   $venvPython = Join-Path $repoRoot '.venv\Scripts\python.exe'
 
-  if (Test-Path $venvPython) {
+  if (Test-PythonExecutable -Path $venvPython) {
     return (Resolve-Path $venvPython).Path
   }
 
-  $pythonCommand = Get-Command python -ErrorAction SilentlyContinue
-
-  if ($pythonCommand) {
-    return $pythonCommand.Source
+  if (Test-Path -LiteralPath $venvPython) {
+    Write-Warning "Ignoring invalid project Python environment: $venvPython"
   }
 
-  throw 'Python executable was not found. Create .venv or activate a Python environment first.'
+  $pythonCommands = @(
+    (Get-Command python.exe -ErrorAction SilentlyContinue),
+    (Get-Command python -ErrorAction SilentlyContinue)
+  ) | Where-Object { $_ } | Select-Object -Unique
+
+  foreach ($pythonCommand in $pythonCommands) {
+    $candidatePath = $pythonCommand.Source
+
+    if (Test-PythonExecutable -Path $candidatePath) {
+      return $candidatePath
+    }
+  }
+
+  throw "No usable Python executable was found. Run 'npm run setup' to create .venv, or activate a Python/Conda environment that has backend dependencies installed."
 }
 
 function Resolve-NpmExecutable {
@@ -35,7 +64,7 @@ function Resolve-NpmExecutable {
     return $npmCommand.Source
   }
 
-  throw 'npm executable was not found. Install Node.js dependencies first.'
+  throw "npm executable was not found. Install Node.js, then run 'npm ci' or 'npm run setup' from the repository root."
 }
 
 function Wait-BackendHealthy {

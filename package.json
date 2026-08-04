@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "setup": "powershell -ExecutionPolicy Bypass -File ./setup-dev.ps1",
     "dev:all": "powershell -ExecutionPolicy Bypass -File ./start-dev.ps1",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview"

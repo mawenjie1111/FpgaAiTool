@@ -2,3 +2,22 @@ node_modules/
 dist/
 .DS_Store
 *.local
+
+# Local environment files
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local runtime data
+backend/data/drafts/*.json
+
+# Logs
+*.log
+debug.log

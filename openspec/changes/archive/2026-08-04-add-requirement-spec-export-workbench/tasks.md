@@ -6,6 +6,6 @@
 
 ## 2. Verification
 
-- [ ] 2.1 Verify that exporting a saved clean draft downloads the backend-generated Markdown file with the expected filename.
-- [ ] 2.2 Verify that unsaved drafts and dirty drafts are blocked with clear user-visible guidance instead of exporting stale content.
+- [x] 2.1 Verify that exporting a saved clean draft downloads the backend-generated Markdown file with the expected filename.
+- [x] 2.2 Verify that unsaved drafts and dirty drafts are blocked with clear user-visible guidance instead of exporting stale content.
 - [x] 2.3 Run frontend build verification and local export-flow checks against the backend export endpoint.

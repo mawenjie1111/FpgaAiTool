@@ -6,6 +6,7 @@ import {
   Files,
   Menu as MenuIcon,
   Setting,
+  Tickets,
 } from '@element-plus/icons-vue'
 import { computed } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
@@ -40,6 +41,13 @@ const navigationItems = [
     to: '/documents',
     routeNames: ['document-generation'],
     icon: Document,
+  },
+  {
+    label: '生成列表',
+    description: '生成任务队列与记录',
+    to: '/generation-tasks',
+    routeNames: ['generation-task-list'],
+    icon: Tickets,
   },
   {
     label: '设置',
